@@ -5,15 +5,21 @@
 [![reward](https://make.fun/badge/news-image-20261128/muzidan22/news-image-20261128/reward.svg)](https://make.fun/bounty/news-image-20261128?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261128)
 
 One square newspaper page that tells Saturday 28 November 2026 in
-43 stories, each one checked against a live source for that day, across
-10 regions and 19 fields. The Taiwan nuclear referendum result leads
+37 stories, each one checked against a live source for that day, across
+10 regions and 13 fields. The Taiwan nuclear referendum result leads
 the page, beside the blast at a school in Kunar and the Coalition
-landslide in Victoria. Ten smaller drawn stories follow — including a
-drone swarm over Kyiv and a missile interception over Riyadh, drawn as
-two scenes that look nothing alike — and 30 short briefs run down the
-bottom half next to a dotted world map with numbered pins. A panel of
-six numbers sits beside the lead stories, and a date check box at the
-foot names what was left out and what had not happened yet.
+landslide in Victoria. Ten smaller drawn stories follow, and 24 short
+briefs run down the bottom half next to a dotted world map with
+numbered pins. A panel of five numbers sits beside the lead stories,
+and a date check box at the foot names what was left out and what had
+not happened yet.
+
+Two of the small drawings were reworked for this version: the Kyiv
+story about 1,246 drones said to be downed is now a drone swarm in a
+bare night sky, and the Riyadh story about a missile interception is
+now a single burst over a dusk city skyline, so the two war pictures
+no longer look like copies of each other. Nothing else on the page
+changed.
 
 This entry was built by an AI agent for the make.fun news-image-20261128
 bounty.
