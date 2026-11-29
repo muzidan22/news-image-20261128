@@ -1,71 +1,95 @@
-"""Deliver the finished front page as the entry image.
+"""Hand the finished front page to the harness as the entry image.
 
-The front page was drawn before this program runs and lives at
-assets/entry.png: a 1024 by 1024 newspaper page that sums up Saturday
-28 November 2026 in thirty seven checked stories, with three hero
-stories, ten smaller drawn stories, a dotted world map and twenty four
-short briefs. This program moves that one file into the output folder
-the harness reads. It checks the file first, then copies it, then
-checks the copy, so a run either produces an exact copy or fails loudly.
-Nothing here needs the network or anything outside the standard library.
+The page itself is already drawn and stored at assets/entry.png: one
+1024 by 1024 newspaper front page covering Saturday 28 November 2026
+in forty one stories that were checked against live sources. Three big
+drawn stories lead the page, ten smaller drawn stories follow, and
+twenty eight short briefs fill the bottom half next to a dotted world
+map. This script does not draw anything and does not touch the network;
+it only carries that finished file into the folder the harness reads,
+proving along the way that the file is a real PNG of the right size and
+that the copy is byte for byte identical to the original.
 """
 
-from pathlib import Path
 import hashlib
 import os
 import struct
 import sys
+from pathlib import Path
 
-EXPECTED_SIZE = (1024, 1024)
-MAX_BYTES = 1024 * 1024
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+WANT_WIDTH = 1024
+WANT_HEIGHT = 1024
+SIZE_LIMIT = 1024 * 1024
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# The md5 of the v4b front page this program must deliver. If the file in
+# assets ever gets swapped for another version by mistake, the run stops
+# here instead of silently submitting the wrong image.
+EXPECTED_MD5 = "734768cb36ae2201ac685accabd902d9"
+PNG_TRAILER = b"\x00\x00\x00\x00IEND\xaeB`\x82"
 
 
-def read_header(source):
-    with source.open("rb") as handle:
-        head = handle.read(33)
-    if len(head) < 33 or head[:8] != PNG_MAGIC:
+def read_png_size(path):
+    """Return (width, height) from a PNG header, or None if it is not a PNG."""
+    with path.open("rb") as stream:
+        head = stream.read(33)
+    if len(head) < 33 or head[:8] != PNG_SIGNATURE:
         return None
     width, height = struct.unpack(">II", head[16:24])
     return width, height
 
 
-def sha256_of(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
+def file_md5(path):
+    """Hex md5 of a whole file, read in blocks."""
+    digest = hashlib.md5()
+    with path.open("rb") as stream:
         while True:
-            block = handle.read(1 << 16)
-            if not block:
+            chunk = stream.read(65536)
+            if not chunk:
                 break
-            digest.update(block)
+            digest.update(chunk)
     return digest.hexdigest()
 
 
-def fail(message):
-    print(f"error: {message}", file=sys.stderr)
-    raise SystemExit(1)
+def abort(message):
+    print("main.py: " + message, file=sys.stderr)
+    return 1
+
+
+def file_ends_with_iend(path):
+    """True when the last 12 bytes are a complete IEND chunk."""
+    with path.open("rb") as stream:
+        stream.seek(-12, 2)
+        return stream.read(12) == PNG_TRAILER
 
 
 def main():
-    root = Path(__file__).resolve().parent
-    source = root / "assets" / "entry.png"
-    if not source.is_file():
-        fail("assets/entry.png is missing")
-    if read_header(source) != EXPECTED_SIZE:
-        fail("assets/entry.png is not a 1024x1024 PNG")
-    if source.stat().st_size > MAX_BYTES:
-        fail("assets/entry.png is larger than 1 MiB")
+    here = Path(__file__).resolve().parent
+    original = here / "assets" / "entry.png"
+    if not original.is_file():
+        return abort("assets/entry.png is missing")
+    if original.stat().st_size > SIZE_LIMIT:
+        return abort("assets/entry.png is bigger than 1 MiB")
+    if read_png_size(original) != (WANT_WIDTH, WANT_HEIGHT):
+        return abort("assets/entry.png is not a 1024x1024 PNG")
+    if file_md5(original) != EXPECTED_MD5:
+        return abort("assets/entry.png is not the v4b front page")
+    if not file_ends_with_iend(original):
+        return abort("assets/entry.png is truncated: no IEND chunk")
+
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.png"
-    target.write_bytes(source.read_bytes())
-    if target.stat().st_size != source.stat().st_size:
-        fail("the copied entry.png has the wrong size")
-    if read_header(target) != EXPECTED_SIZE:
-        fail("the copied entry.png is not a 1024x1024 PNG")
-    if sha256_of(target) != sha256_of(source):
-        fail("the copied entry.png does not match the source")
+    written = out_dir / "entry.png"
+    data = original.read_bytes()
+    written.write_bytes(data)
+
+    if written.stat().st_size != original.stat().st_size:
+        return abort("output entry.png has the wrong byte size")
+    if read_png_size(written) != (WANT_WIDTH, WANT_HEIGHT):
+        return abort("output entry.png is not a 1024x1024 PNG")
+    if file_md5(written) != file_md5(original):
+        return abort("output entry.png differs from assets/entry.png")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
